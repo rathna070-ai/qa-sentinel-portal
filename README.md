@@ -1,5 +1,7 @@
 # QA Sentinel Portal
 
+![QA Sentinel Portal: ten agents across six QA stages over read-only Azure DevOps](docs/linkedin/qa-sentinel-overview.png)
+
 One portal, ten QA agents, from test design to release. The agents read Azure DevOps (read-only),
 turn the data into findings, test cases, automation skeletons and release evidence, and a QA lead
 approves every finding before anyone is mailed.
