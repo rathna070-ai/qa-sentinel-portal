@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block body %}
+<h2 style="margin-top:0">Settings &amp; connected tools</h2>
+<div class="grid2">
+  <div class="panel">
+    <h3>Data source</h3>
+    <p>{{ 'Azure DevOps' if settings.data_source == 'ado' else 'Demo data — fictional “Meridian Care” project' }}</p>
+    {% if settings.data_source == 'ado' %}
+      <p class="muted">Org <b>{{ settings.ado_org }}</b> · project <b>{{ settings.ado_project }}</b> · team <b>{{ settings.ado_team or '(not set)' }}</b><br>
+        Access token: {{ 'found' if pat_set else 'missing' }} — from {{ pat_source }}. Read-only use: the portal never writes to ADO.</p>
+    {% else %}
+      <p class="muted">To read a real project, set <code>SENTINEL_DATA_SOURCE=ado</code>, <code>ADO_ORG</code>, <code>ADO_PROJECT</code>,
+        <code>ADO_TEAM</code>, and store the PAT with <code>python -m sentinel store-pat</code>. Read scopes only: Work Items (Read), Test Management (Read), Code (Read).</p>
+    {% endif %}
+    <h3 style="margin-top:18px">LLM</h3>
+    <p class="muted">{{ llm.status() }}. Claude drafts story reviews and test cases for a person to review. It never writes to ADO,
+      never sends mail, never approves, and never writes automation code.</p>
+  </div>
+  <div class="panel">
+    <h3>Your tools</h3>
+    <table><tr><th>Tool</th><th>Repo</th><th>Status</th></tr>
+      {% for meta, st in tools %}<tr><td><b>{{ meta.name }}</b><div class="dim" style="font-size:12px">{{ meta.what }}</div></td>
+        <td class="muted" style="font-size:12px">{{ meta.repo }}</td>
+        <td><span style="color:{{ 'var(--green)' if st.online else 'var(--dim)' }}">{{ 'online' if st.online else 'offline' }}</span>
+          <div class="dim" style="font-size:11.5px">{{ st.url or 'not configured' }}</div></td></tr>{% endfor %}
+    </table>
+    <p class="dim" style="font-size:12.5px">Point the portal at a tool with <code>TOOL_…_URL</code> in <code>.env</code>. Connectors only read.</p>
+  </div>
+</div>
+<div class="sec-h">Team QA rules (qa_rules.json)</div>
+<div class="panel"><pre class="code">{{ rules }}</pre></div>
+{% endblock %}

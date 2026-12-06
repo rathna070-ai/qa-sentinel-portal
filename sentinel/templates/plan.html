@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Plan{% endblock %}
+{% block body %}
+<span class="tag" style="color:var(--violet)">STAGE 1 · PLAN</span>
+<h2 style="margin-top:8px">Are the requirements testable, and is the sprint on track?</h2>
+{% set dm = delivery.metrics if delivery else {} %}
+<div class="grid2">
+  <div class="panel">
+    <h3>{{ chart.name if chart else 'Sprint' }} burn-up</h3>
+    {% if chart %}
+    <div class="dim" style="font-size:12px; display:flex; gap:16px; margin-bottom:4px">
+      <span><svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="#7b93ff" stroke-width="2"/></svg> Completed points</span>
+      <span><svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="#d97a2b" stroke-width="2" stroke-dasharray="5 3"/></svg> Ideal</span>
+      <span><svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="#7186b8" stroke-width="1"/></svg> Scope</span>
+    </div>
+    <svg viewBox="0 0 {{ chart.w }} {{ chart.h }}" width="100%" role="img" aria-label="Burn-up: completed versus ideal points for {{ chart.name }}">
+      {% for t in chart.ticks %}
+        <line x1="{{ chart.pad }}" x2="{{ chart.w - chart.pad }}" y1="{{ t.y }}" y2="{{ t.y }}" stroke="#24396e" stroke-width="1"/>
+        <text x="{{ chart.pad - 6 }}" y="{{ t.y + 4 }}" text-anchor="end">{{ t.v }}</text>
+      {% endfor %}
+      <line x1="{{ chart.pad }}" x2="{{ chart.w - chart.pad }}" y1="{{ chart.scope_y }}" y2="{{ chart.scope_y }}" stroke="#7186b8" stroke-width="1"/>
+      <text x="{{ chart.w - chart.pad }}" y="{{ chart.scope_y - 6 }}" text-anchor="end">scope {{ chart.scope }}</text>
+      <polyline points="{{ chart.ideal }}" fill="none" stroke="#d97a2b" stroke-width="2" stroke-dasharray="6 4"/>
+      <polyline points="{{ chart.line }}" fill="none" stroke="#7b93ff" stroke-width="2" stroke-linejoin="round"/>
+      {% for p in chart.points %}
+        <g><circle cx="{{ p.x }}" cy="{{ p.y }}" r="12" fill="transparent"><title>{{ p.date }}: {{ p.v }} done (ideal {{ p.ideal }})</title></circle>
+        <circle cx="{{ p.x }}" cy="{{ p.y }}" r="4" fill="#7b93ff" stroke="#12234d" stroke-width="2" pointer-events="none"/></g>
+      {% endfor %}
+      {% set last = chart.points[-1] %}
+      <text x="{{ last.x + 8 }}" y="{{ last.y + 4 }}">{{ last.v }} done</text>
+      <text x="{{ chart.pad }}" y="{{ chart.h - 14 }}">{{ chart.start }}</text>
+      <text x="{{ chart.w - chart.pad }}" y="{{ chart.h - 14 }}" text-anchor="end">{{ chart.end }}</text>
+    </svg>
+    <details><summary>Table view</summary>
+      <table><tr><th>Date</th><th>Completed</th><th>Ideal</th></tr>
+      {% for p in chart.points %}<tr><td>{{ p.date }}</td><td>{{ p.v }}</td><td>{{ p.ideal }}</td></tr>{% endfor %}</table>
+    </details>
+    {% else %}<p class="dim">No burn-up data for the current iteration (set ADO_TEAM for live iterations).</p>{% endif %}
+  </div>
+  <div class="panel">
+    <h3>Pod status</h3>
+    <p class="dim" style="font-size:12.5px">Delivery by pod — work, not people.</p>
+    {% for pod, p in (dm.get('pods') or {}).items() %}
+      <div style="margin:10px 0"><div style="display:flex; justify-content:space-between"><span>{{ pod }}</span>
+        <span class="muted">{{ p.done }}/{{ p.scope }} pts{% if p.blocked %} · {{ p.blocked }} blocked{% endif %}</span></div>
+        <div class="bar" style="--c:#7b93ff"><i style="width:{{ (100 * p.done / p.scope) if p.scope else 0 }}%"></i></div></div>
+    {% endfor %}
+    <p style="margin-top:16px">Gap to ideal: <b>{{ dm.get('gap_points', '—') }}</b> points · {{ dm.get('days_left', '—') }} day(s) left</p>
+    <a href="{{ url_for('agent_detail', agent_id='delivery_risk') }}">Delivery Risk findings →</a>
+  </div>
+</div>
+
+<div class="sec-h">Requirement readiness</div>
+<div class="panel">
+<table>
+  <tr><th>Story</th><th>Area · sprint</th><th>State</th><th>Pts</th><th>Readiness</th><th></th></tr>
+  {% for s in rows %}
+  <tr id="s{{ s.id }}">
+    <td><b>#{{ s.id }}</b> {{ s.title }}</td>
+    <td class="muted">{{ s.area }} · {{ s.iteration_name }}</td>
+    <td>{{ s.state }}</td><td>{{ s.story_points }}</td>
+    <td>{% if not s.issues %}<span class="st closed">ready</span>{% endif %}
+      {% for key, sev, text in s.issues %}<span class="issue"><span class="sev {{ sev }}">{{ sev }}</span> {{ text }}</span>{% endfor %}</td>
+    <td><form method="post" action="{{ url_for('deep_review', sid=s.id) }}"><button class="btn ghost sm" {{ 'disabled title="Enable Claude: SENTINEL_LLM=anthropic"'|safe if not llm.enabled }}>Claude review</button></form></td>
+  </tr>
+  {% if deep and deep.story == s.id %}
+  <tr><td colspan="6"><div class="case">
+    <b>Claude review · readiness {{ deep.readiness_score }}/100</b> <span class="dim">({{ deep.model }}; advisory — a person decides)</span>
+    <div class="grid2"><div><div class="dim">Testability issues</div><ul>{% for i in deep.testability_issues %}<li>{{ i }}</li>{% endfor %}</ul>
+      <div class="dim">Missing scenarios</div><ul>{% for i in deep.missing_scenarios %}<li>{{ i }}</li>{% endfor %}</ul></div>
+    <div><div class="dim">Rewritten acceptance criteria</div><ul>{% for i in deep.rewritten_acceptance_criteria %}<li>{{ i }}</li>{% endfor %}</ul>
+      <div class="dim">Questions for the product owner</div><ul>{% for i in deep.questions_for_product_owner %}<li>{{ i }}</li>{% endfor %}</ul></div></div>
+  </div></td></tr>
+  {% endif %}
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

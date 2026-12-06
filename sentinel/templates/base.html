@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}QA Sentinel{% endblock %} · QA Sentinel</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='sentinel.css') }}">
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><div class="brand-mark">QS</div><div><b>QA Sentinel</b><small>Test design → release</small></div></div>
+    <nav class="nav">
+      <a href="{{ url_for('overview') }}" class="{{ 'on' if nav=='overview' }}">Overview</a>
+      <a href="{{ url_for('review') }}" class="{{ 'on' if nav=='review' }}">Review inbox {% if counts.get('proposed') %}<span class="badge">{{ counts.get('proposed') }}</span>{% endif %}</a>
+      <div class="nav-h">Lifecycle</div>
+      <a href="{{ url_for('plan') }}" class="{{ 'on' if nav=='plan' }}">1 · Plan</a>
+      <a href="{{ url_for('design') }}" class="{{ 'on' if nav=='design' }}">2 · Design</a>
+      <a href="{{ url_for('automation') }}" class="{{ 'on' if nav=='automation' }}">3 · Automate</a>
+      <a href="{{ url_for('insights') }}" class="{{ 'on' if nav=='insights' }}">4–5 · Execute &amp; Analyze</a>
+      <a href="{{ url_for('release') }}" class="{{ 'on' if nav=='release' }}">6 · Release</a>
+      <div class="nav-h">Agents</div>
+      {% for a in agents %}
+      <a href="{{ url_for('agent_detail', agent_id=a.id) }}" class="{{ 'on' if request.view_args and request.view_args.get('agent_id')==a.id }}"><span><span class="dot" style="background:var(--{{ a.color }})"></span>{{ a.name }}</span></a>
+      {% endfor %}
+      <div class="nav-h">Governance</div>
+      <a href="{{ url_for('audit') }}" class="{{ 'on' if nav=='audit' }}">Audit log</a>
+      <a href="{{ url_for('settings_page') }}" class="{{ 'on' if nav=='settings_page' }}">Settings &amp; tools</a>
+    </nav>
+  </aside>
+  <main>
+    <div class="topbar">
+      <div class="meta">
+        Source: <b>{{ 'Azure DevOps (read-only)' if settings.data_source=='ado' else 'Demo data (fictional)' }}</b>
+        · LLM: {{ llm.status() }}
+        {% if last_run %} · Last run #{{ last_run.id }} at {{ last_run.started_at[:16].replace('T',' ') }} UTC{% endif %}
+      </div>
+      <div style="display:flex; gap:10px; align-items:center">
+        <form class="role-form" method="post" action="{{ url_for('set_role') }}">
+          <label class="dim">Acting as</label>
+          <select name="role" onchange="this.form.submit()">
+            {% for r in roles %}<option {{ 'selected' if r==role }}>{{ r }}</option>{% endfor %}
+          </select>
+        </form>
+        <form method="post" action="{{ url_for('run_all') }}"><button class="btn">▶ Run all agents</button></form>
+      </div>
+    </div>
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+    {% endwith %}
+    {% block body %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

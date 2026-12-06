@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Execute & Analyze{% endblock %}
+{% block body %}
+{% set ex = m.get('execution_analyst', {}).get('metrics', {}) %}
+{% set di = m.get('defect_intelligence', {}).get('metrics', {}) %}
+<span class="tag" style="color:var(--cyan)">STAGES 4–5 · EXECUTE &amp; ANALYZE</span>
+<h2 style="margin-top:8px">What did the runs tell us, and where do defects come from?</h2>
+<div class="grid2">
+  <div class="panel">
+    <h3>Pass rate by area — current sprint</h3>
+    <p class="dim" style="font-size:12.5px">Overall {{ ex.get('sprint_pass_rate')|pct }} over {{ ex.get('executed', 0) }} executions · {{ ex.get('flaky_tests', 0) }} flaky</p>
+    {% for area, a in (ex.get('by_area') or {}).items() %}
+      {% set tot = a.passed + a.failed %}
+      <div style="margin:9px 0"><div style="display:flex; justify-content:space-between"><span>{{ area }}</span>
+        <span class="muted">{{ a.passed }}/{{ tot }} passed · {{ ((a.passed / tot) if tot else none)|pct }}</span></div>
+        <div class="bar" style="--c:#7b93ff"><i style="width:{{ (100 * a.passed / tot) if tot else 0 }}%"></i></div></div>
+    {% endfor %}
+  </div>
+  <div class="panel">
+    <h3>Defect leakage by area</h3>
+    <p class="dim" style="font-size:12.5px">Share of bugs found after QA (UAT + production). Overall {{ di.get('overall_leakage')|pct }}.</p>
+    <table><tr><th>Area</th><th>Bugs</th><th>UAT</th><th>Prod</th><th>Leakage</th></tr>
+    {% for area, v in (di.get('leakage_by_area') or {})|dictsort %}
+      <tr><td>{{ area }}</td><td>{{ v.total }}</td><td>{{ v.uat }}</td><td>{{ v.prod }}</td><td>{{ v.leakage|pct }}</td></tr>
+    {% endfor %}</table>
+  </div>
+</div>
+<div class="grid2" style="margin-top:16px">
+  <div class="panel">
+    <h3>Highest defect-risk stories</h3>
+    <table><tr><th>Story</th><th>Risk</th><th>Sev</th><th>Reopens</th><th>Churn</th><th>Comments</th></tr>
+    {% for r in di.get('top_risk', []) %}
+      <tr><td>#{{ r.id }} {{ r.title }}<div class="dim" style="font-size:12px">{{ r.area }}</div></td><td><b>{{ r.score }}</b></td>
+        <td>{{ r.severity }}</td><td>{{ r.reopens }}</td><td>{{ r.churn }}</td><td>{{ r.comment_signals }}</td></tr>
+    {% endfor %}</table>
+  </div>
+  <div class="panel">
+    <h3>Root-cause mix (closed bugs)</h3>
+    {% set mix = di.get('rca_mix') or {} %}{% set tot = mix.values()|sum %}
+    {% for k, v in mix|dictsort(by='value', reverse=true) %}
+      <div style="margin:9px 0"><div style="display:flex; justify-content:space-between"><span>{{ k }}</span><span class="muted">{{ v }}</span></div>
+        <div class="bar" style="--c:#7b93ff"><i style="width:{{ 100 * v / tot if tot else 0 }}%"></i></div></div>
+    {% endfor %}
+    <p class="dim" style="font-size:12.5px">For AI root-cause analysis with retrieval over past approved RCAs, open DefectDNA
+      {% if di.get('defectdna') %}(<span style="color:var(--green)">online</span>){% else %}(offline){% endif %}.</p>
+  </div>
+</div>
+{% endblock %}

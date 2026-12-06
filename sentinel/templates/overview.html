@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block body %}
+{% set dr = metrics.get('delivery_risk', {}).get('metrics', {}) %}
+{% set ex = metrics.get('execution_analyst', {}).get('metrics', {}) %}
+{% set td = metrics.get('test_designer', {}).get('metrics', {}) %}
+{% set di = metrics.get('defect_intelligence', {}).get('metrics', {}) %}
+{% set au = metrics.get('automation_engineer', {}).get('metrics', {}) %}
+{% set rg = metrics.get('release_gate', {}).get('metrics', {}) %}
+<section class="hero">
+  <span class="pill-badge">BUILT WITH CLAUDE CODE</span>
+  <h1>QA Sentinel Portal</h1>
+  <p>Ten agents drive quality end to end — from requirement readiness and test design through automation,
+     execution and defect analysis to the release decision. They only read from Azure DevOps, and a person
+     approves every finding before anyone is mailed.</p>
+</section>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">{{ td.get('requirement_coverage')|pct }}</div><div class="l">Requirement coverage</div></div>
+  <div class="kpi"><div class="v">{{ ex.get('sprint_pass_rate')|pct }}</div><div class="l">Sprint pass rate</div></div>
+  <div class="kpi"><div class="v">{{ au.get('automation_rate')|pct }}</div><div class="l">Automation rate</div></div>
+  <div class="kpi"><div class="v">{{ di.get('overall_leakage')|pct }}</div><div class="l">Defect leakage (UAT+Prod)</div></div>
+  <div class="kpi"><div class="v">{{ '%g'|format(dr.get('done_points', 0)) }}/{{ '%g'|format(dr.get('scope_points', 0)) }}</div><div class="l">{{ dr.get('sprint', 'Sprint') }} points done</div></div>
+  <div class="kpi"><div class="v verdict {{ rg.get('verdict') }}" style="font-size:26px">{{ rg.get('verdict', '—') }}</div><div class="l">Release recommendation</div></div>
+</div>
+
+<div class="flow" style="margin-top:8px">
+  <div>
+    <div class="sec-h" style="text-align:center">Source</div>
+    <div class="panel source">
+      <h3>Azure DevOps</h3>
+      <span class="tag" style="color:var(--cyan)">read-only</span>
+      <div class="src-item"><b>Work items</b><span>stories, bugs, test cases</span></div>
+      <div class="src-item"><b>Boards &amp; sprints</b><span>iterations and release boards</span></div>
+      <div class="src-item"><b>Test plans</b><span>suites, points and runs</span></div>
+      <div class="src-item"><b>Pull requests</b><span>and work item comments</span></div>
+      <hr style="border-color:var(--line)">
+      <div class="dim" style="font-size:12px">Access</div>
+      <div style="font-size:13px">One access token, kept in an environment variable or Windows Credential Manager — never in code or files.</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-h" style="text-align:center">The portal — six stages, ten agents</div>
+    <div class="portal">
+      <div class="stages">
+      {% for st in stages %}
+        <div class="stage">
+          <div class="stage-h"><b>{{ loop.index }} · {{ st.name }}</b><i>{{ st.blurb }}</i></div>
+          {% for a in agents if a.stage == st.id %}
+          {% set m = metrics.get(a.id) %}{% set c = by_agent.get(a.id, {}) %}
+          <a class="agent" href="{{ url_for('agent_detail', agent_id=a.id) }}" style="--c: var(--{{ a.color }})">
+            <span class="num">{{ (agents|list).index(a) + 1 }}</span><h4>{{ a.name }}</h4>
+            <p>{{ a.summary }}</p>
+            <div class="foot">
+              <span class="tag out">{{ a.produces }}</span>
+              <span class="cnt">{{ c.get('open') or 0 }} open · <span class="mode {{ m.mode if m }}">{{ m.mode if m else 'not run' }}</span></span>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="roles">
+    <div class="sec-h" style="text-align:center">Who acts on it</div>
+    {% set rolec = {'QA Lead':'blue','QA Tester':'blue','Release Manager':'orange','QA Manager':'green'} %}
+    {% set roled = {'QA Lead':'Approves or rejects each finding and test case','QA Tester':'Gets a mail and fixes it in ADO','Release Manager':'Go / no-go on release risk','QA Manager':'Scheduled digests and QBR packs'} %}
+    {% for r in roles %}
+    <div class="role" style="--c: var(--{{ rolec[r] }})"><div class="ic">{{ r.split()[0][0] }}{{ r.split()[1][0] }}</div>
+      <div><b>{{ r }}</b><p>{{ roled[r] }}</p></div></div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="sec-h">The review loop</div>
+<div class="loop">
+  <div class="step"><b>Agent finds</b><span>a gap</span></div><span class="arr">›</span>
+  <div class="step"><b>QA Lead</b><span>approves</span></div><span class="arr">›</span>
+  <div class="step"><b>Audience</b><span>is mailed</span></div><span class="arr">›</span>
+  <div class="step g"><b>Fixed</b><span>in ADO</span></div><span class="arr">›</span>
+  <div class="step g"><b>Next run</b><span>closes it</span></div>
+  <a class="btn ghost" style="margin-left:auto" href="{{ url_for('review') }}">Open review inbox ({{ counts.get('proposed', 0) }} waiting)</a>
+</div>
+
+<div class="sec-h">Your existing tools, plugged in</div>
+<div class="grid3">
+  {% for t in tools %}
+  <div class="panel"><b>{{ t.name }}</b> <span class="tag" style="color:{{ 'var(--green)' if t.online else 'var(--dim)' }}; margin-left:6px">{{ 'online' if t.online else 'offline' }}</span>
+    <div class="dim" style="font-size:12px">{{ t.url or 'not configured' }} · {{ t.detail }}</div></div>
+  {% endfor %}
+</div>
+
+<div class="principles">
+  <div><b>Read-only</b><span>never writes to Azure DevOps</span></div>
+  <div><b>Human-approved</b><span>no mail without a QA lead’s yes</span></div>
+  <div><b>No individual scoring</b><span>it measures work, not people</span></div>
+</div>
+<p class="dim" style="text-align:center; margin-top:30px">Python · Flask · Azure DevOps REST · Claude (optional) · built with Claude Code</p>
+{% endblock %}

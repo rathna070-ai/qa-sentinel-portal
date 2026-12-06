@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Automate{% endblock %}
+{% block body %}
+{% set au = m.get('automation_engineer', {}).get('metrics', {}) %}
+<span class="tag" style="color:var(--teal)">STAGE 3 · AUTOMATE</span>
+<h2 style="margin-top:8px">What should run without a person?</h2>
+<div class="kpis" style="grid-template-columns:repeat(4,1fr)">
+  <div class="kpi"><div class="v">{{ au.get('automation_rate')|pct }}</div><div class="l">Automation rate</div></div>
+  <div class="kpi"><div class="v">{{ au.get('candidates', '—') }}</div><div class="l">Automation candidates</div></div>
+  <div class="kpi"><div class="v">{{ approved }}</div><div class="l">Approved portal test cases</div></div>
+  <div class="kpi"><div class="v">{{ au.get('generated_files', 0) }}</div><div class="l">Generated files (latest run)</div></div>
+</div>
+<div class="grid2" style="margin-top:16px">
+  <div class="panel">
+    <h3>Generated automation skeletons</h3>
+    <p class="muted" style="font-size:12.5px">Gherkin features and Playwright specs, generated deterministically from approved test cases.
+      Steps are TODOs for an engineer to bind — no LLM writes test code. Run all agents after approving cases to refresh.</p>
+    {% if arts %}
+      <a class="btn sm" href="{{ url_for('bundle') }}">Download all (.zip)</a>
+      <table style="margin-top:10px">{% for a in arts %}<tr><td>{{ a.name }}</td><td class="dim">{{ a.kind }}</td>
+        <td><a href="{{ url_for('artifact', aid=a.id, view=1) }}">view</a></td></tr>{% endfor %}</table>
+    {% else %}<p class="dim">Nothing yet: approve test cases in <a href="{{ url_for('design') }}">Design</a>, then run the agents.</p>{% endif %}
+  </div>
+  <div class="panel">
+    <h3>Hand-offs to your tools</h3>
+    <p><b>Web Test Toolkit</b> — record the flow, generate Selenium + Reqnroll BDD, run, self-heal broken locators.
+      {% if au.get('toolkit_recorded_flows') is not none %}<br><span style="color:var(--green)">Connected: {{ au.get('toolkit_recorded_flows') }} recorded flow(s).</span>{% endif %}</p>
+    <p><b>Exploratory Testing Agent</b> — explores where scripts don't reach; reproducible findings are promoted into regression tests.
+      <a href="{{ url_for('agent_detail', agent_id='exploratory_scout') }}">Charters →</a></p>
+    <p><b>Selenium → Playwright convertor</b> — migrate legacy scripts before binding the generated specs.</p>
+  </div>
+</div>
+<div class="sec-h">Top automation candidates</div>
+<div class="panel"><a href="{{ url_for('review', status='all', agent='automation_engineer') }}">See the ranked candidates in the review inbox →</a></div>
+{% endblock %}

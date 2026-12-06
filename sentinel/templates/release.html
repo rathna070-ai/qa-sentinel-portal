@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Release{% endblock %}
+{% block body %}
+{% set rg = m.get('release_gate', {}).get('metrics', {}) %}
+{% set rr = m.get('regression_reporting', {}).get('metrics', {}) %}
+<span class="tag" style="color:var(--green)">STAGE 6 · RELEASE</span>
+<h2 style="margin-top:8px">Go or no-go, and what do we report?</h2>
+<div class="grid2">
+  <div class="panel">
+    <div class="dim">{{ rg.get('release', 'Release') }} — recommendation</div>
+    <div class="verdict {{ rg.get('verdict') }}">{{ rg.get('verdict', '—') }}</div>
+    <p class="dim" style="font-size:12.5px">The gate recommends; the Release Manager decides and records it via the review inbox.</p>
+    <table>
+      <tr><th>Check</th><th>Value</th><th>Needs</th><th></th></tr>
+      {% for g in rg.get('gate', []) %}
+      <tr class="gate-row"><td>{{ g.check }}</td>
+        <td>{% if g.value is number and g.value < 1 and g.value > 0 %}{{ g.value|pct }}{% else %}{{ g.value }}{% endif %}</td>
+        <td class="muted">{{ g.threshold }}</td>
+        <td>{% if g.pass %}<span class="st closed">✓ pass</span>{% else %}<span class="st proposed" style="color:var(--red); border-color:var(--red)">✕ fail</span>{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div class="panel">
+    <h3>Regression pack</h3>
+    <p class="muted">{{ rr.get('regression_tests_ranked', 0) }} tests ranked by defect history; the top {{ rr.get('smoke_cut', 0) }} form the smoke pack.</p>
+    <p class="dim" style="font-size:12.5px">Smoke pack: {% for t in rr.get('smoke_pack', []) %}#{{ t }}{{ ', ' if not loop.last }}{% endfor %}</p>
+    {% if arts.get('regression-pack.csv') %}<a class="btn sm" href="{{ url_for('artifact', aid=arts['regression-pack.csv'].id) }}">Download regression-pack.csv</a>{% endif %}
+  </div>
+</div>
+<div class="grid2" style="margin-top:16px">
+  {% for name in ['weekly-digest.md', 'qbr-pack.md'] %}
+  <div class="panel">
+    {% if arts.get(name) %}
+      <div style="display:flex; justify-content:space-between"><span class="dim">{{ name }}</span><a href="{{ url_for('artifact', aid=arts[name].id) }}">download</a></div>
+      <div class="doc">{{ arts[name].content|md|safe }}</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

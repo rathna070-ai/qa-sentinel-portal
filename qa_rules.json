@@ -1,0 +1,37 @@
+{
+  "_comment": "Team QA rules. Edit here; agents read this file on every run.",
+  "requirements": {
+    "min_acceptance_criteria": 2,
+    "max_story_points": 13,
+    "min_description_chars": 30,
+    "vague_terms": ["user-friendly", "fast", "properly", "etc", "should work", "easy", "intuitive", "as needed", "and so on"]
+  },
+  "hygiene": {
+    "require_repro_steps_on_bugs": true,
+    "require_tests_before_resolve": true,
+    "require_evidence_on_failed_runs": true,
+    "block_close_with_open_bugs": true
+  },
+  "delivery": {
+    "at_risk_gap_points": 5,
+    "blocked_tag": "blocked"
+  },
+  "defects": {
+    "severity_weight": {"1": 10, "2": 6, "3": 3, "4": 1},
+    "reopen_weight": 4,
+    "pr_weight": 0.5,
+    "churn_files_threshold": 40,
+    "comment_keywords": ["regression", "again", "workaround", "same issue"],
+    "high_risk_score": 18
+  },
+  "release_gate": {
+    "max_open_sev1": 0,
+    "max_open_sev2": 2,
+    "min_pass_rate": 0.9,
+    "max_leakage": 0.25,
+    "min_requirement_coverage": 0.85
+  },
+  "automation": {
+    "candidate_priority_max": 2
+  }
+}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block body %}
+<h2 style="margin-top:0">Audit log</h2>
+<p class="muted">Append-only: the database refuses any update or delete on this table. Every run, finding, approval, rejection,
+  mail and test-case decision is recorded with the acting role.</p>
+<div class="grid2" style="grid-template-columns: 2fr 1fr">
+  <div class="panel"><table><tr><th>When (UTC)</th><th>Role</th><th>Action</th><th>Finding</th><th>Detail</th></tr>
+    {% for r in rows %}<tr><td class="dim" style="white-space:nowrap">{{ r.at[:19].replace('T',' ') }}</td><td>{{ r.actor_role }}</td><td>{{ r.action }}</td>
+      <td>{{ r.finding_id or '' }}</td><td class="muted" style="font-size:12px">{{ r.detail }}</td></tr>{% endfor %}</table></div>
+  <div class="panel"><h3>Runs</h3><table><tr><th>#</th><th>Started</th><th>Trigger</th></tr>
+    {% for r in runs %}<tr><td>{{ r.id }}</td><td class="dim">{{ r.started_at[:16].replace('T',' ') }}</td><td>{{ r.trigger }}</td></tr>{% endfor %}</table></div>
+</div>
+{% endblock %}

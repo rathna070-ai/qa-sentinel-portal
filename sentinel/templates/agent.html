@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_findings.html" import table %}
+{% block title %}{{ agent.name }}{% endblock %}
+{% block body %}
+<div class="panel" style="border:2px solid var(--{{ agent.color }})">
+  <div style="display:flex; justify-content:space-between; gap:20px">
+    <div>
+      <span class="tag" style="color:var(--{{ agent.color }})">{{ agent.stage|upper }} STAGE</span>
+      <h2 style="margin:10px 0 4px">{{ agent.name }}</h2>
+      <p class="muted" style="max-width:820px">{{ agent.summary }}</p>
+    </div>
+    <form method="post" action="{{ url_for('run_agent', agent_id=agent.id) }}"><button class="btn">▶ Run this agent</button></form>
+  </div>
+  <div class="grid3" style="margin-top:12px">
+    <div><div class="dim">Reads</div>{{ agent.reads|join(' · ') }}</div>
+    <div><div class="dim">Produces · for</div>{{ agent.produces }} · {{ agent.audience }}</div>
+    <div><div class="dim">Builds on your tools</div>{{ agent.builds_on|join(' · ') }}</div>
+  </div>
+  {% if tool %}
+  <p style="margin-bottom:0"><span class="dim">Hand-off:</span> <b>{{ tool.name }}</b> at {{ tool.url or '(not configured)' }} —
+    <span style="color:{{ 'var(--green)' if tool.online else 'var(--dim)' }}">{{ 'online: connected mode' if tool.online else 'offline: built-in mode' }}</span></p>
+  {% endif %}
+</div>
+
+{% if m %}
+<div class="sec-h">Latest metrics · run #{{ m.run_id }} · {{ m.mode }}{% if m.status != 'ok' %} · <span style="color:var(--red)">{{ m.status }}</span>{% endif %}</div>
+<div class="panel"><pre class="code" style="margin:0; white-space:pre-wrap">{{ m.metrics|tojson(indent=2) }}</pre></div>
+{% endif %}
+
+{% if arts %}
+<div class="sec-h">Artifacts</div>
+<div class="panel"><table><tr><th>Name</th><th>Kind</th><th></th></tr>
+  {% for a in arts %}<tr><td>{{ a.name }}</td><td>{{ a.kind }}</td>
+    <td><a href="{{ url_for('artifact', aid=a.id, view=1) }}">view</a> · <a href="{{ url_for('artifact', aid=a.id) }}">download</a></td></tr>{% endfor %}
+</table></div>
+{% endif %}
+
+<div class="sec-h">Findings ({{ findings|length }})</div>
+<div class="panel">{{ table(findings, show_agent=false) }}</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Design{% endblock %}
+{% block body %}
+<span class="tag" style="color:var(--blue)">STAGE 2 · DESIGN</span>
+<h2 style="margin-top:8px">Which tests prove each story?</h2>
+<p class="muted">Pick a story, generate drafts (rules engine, or Claude when enabled), edit them, and approve the ones you keep.
+  Approved cases feed the Automation stage and export as an ADO test-case import CSV.
+  <a href="{{ url_for('export_cases') }}">Export approved cases (CSV)</a></p>
+<div style="display:grid; grid-template-columns: 300px 1fr; gap:16px">
+  <div class="panel story-list" style="max-height:75vh; overflow:auto">
+    {% for s in stories %}
+      {% set n = by_story.get(s.id, [])|length %}
+      <a class="{{ 'on' if sid==s.id }}" href="{{ url_for('design', story=s.id) }}">#{{ s.id }} {{ s.title }}
+        <span class="dim" style="font-size:11.5px; display:block">{{ s.area }} · {{ s.state }}{% if n %} · {{ n }} portal case(s){% endif %}</span></a>
+    {% endfor %}
+  </div>
+  <div>
+    {% if selected %}
+    <div class="panel">
+      <h3>#{{ selected.id }} {{ selected.title }}</h3>
+      <div class="muted">{{ selected.description }}</div>
+      <div class="dim" style="margin-top:8px">Acceptance criteria</div>
+      <ul>{% for a in selected.acceptance_criteria %}<li>{{ a }}</li>{% else %}<li class="dim">none — see Plan stage</li>{% endfor %}</ul>
+      <div class="dim">Test cases already linked in ADO: {{ ado_tests|length }}</div>
+      <div style="display:flex; gap:8px; margin-top:12px">
+        <form method="post" action="{{ url_for('generate', sid=selected.id) }}"><input type="hidden" name="engine" value="rules"><button class="btn">Generate drafts (rules)</button></form>
+        <form method="post" action="{{ url_for('generate', sid=selected.id) }}"><input type="hidden" name="engine" value="llm">
+          <button class="btn ghost" {{ 'disabled title="Set SENTINEL_LLM=anthropic"'|safe if not llm.enabled }}>Generate drafts with Claude</button></form>
+      </div>
+    </div>
+    <div class="sec-h">Portal test cases</div>
+    {% for c in by_story.get(selected.id, []) %}
+      {% set steps = c.steps_json|fromjson %}
+      <div class="case">
+        <div style="display:flex; justify-content:space-between; gap:10px">
+          <div><span class="st {{ c.status }}">{{ c.status }}</span> <b>{{ c.title }}</b>
+            <span class="dim" style="font-size:12px"> · P{{ c.priority }} · {{ c.kind }} · {{ c.source }}{% if c.model %} ({{ c.model }}){% endif %}</span></div>
+          {% if c.status == 'draft' %}
+          <div style="white-space:nowrap">
+            <form method="post" action="{{ url_for('testcase_action', tid=c.id, action='approve') }}" style="display:inline"><button class="btn ok sm">Approve</button></form>
+            <form method="post" action="{{ url_for('testcase_action', tid=c.id, action='reject') }}" style="display:inline"><button class="btn no sm">Reject</button></form>
+          </div>{% endif %}
+        </div>
+        <div class="muted" style="font-size:12.5px">Given {{ c.preconditions }}</div>
+        <ol>{% for s in steps %}<li>{{ s }}</li>{% endfor %}</ol>
+        <div style="font-size:12.5px">Expected: {{ c.expected }}</div>
+        {% if c.status == 'draft' %}
+        <details><summary>Edit</summary>
+          <form method="post" action="{{ url_for('testcase_action', tid=c.id, action='edit') }}" style="display:grid; gap:6px; margin-top:6px">
+            <input type="text" name="title" value="{{ c.title }}">
+            <input type="text" name="preconditions" value="{{ c.preconditions }}">
+            <textarea name="steps" rows="3">{{ steps|join('\n') }}</textarea>
+            <input type="text" name="expected" value="{{ c.expected }}">
+            <button class="btn sm" style="justify-self:start">Save</button>
+          </form></details>
+        {% endif %}
+      </div>
+    {% else %}<p class="dim">No portal test cases for this story yet.</p>{% endfor %}
+    {% else %}
+    <div class="panel"><p class="muted">Select a story on the left.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

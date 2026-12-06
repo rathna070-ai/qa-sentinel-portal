@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ a.name }}{% endblock %}
+{% block body %}
+<h2 style="margin-top:0">{{ a.name }}</h2>
+<p class="muted">From <a href="{{ url_for('agent_detail', agent_id=a.agent_id) }}">{{ a.agent_id.replace('_',' ') }}</a>, run #{{ a.run_id }} ·
+  <a href="{{ url_for('artifact', aid=a.id) }}">download</a></p>
+{% if a.kind == 'markdown' %}<div class="doc">{{ a.content|md|safe }}</div>
+{% else %}<pre class="code">{{ a.content }}</pre>{% endif %}
+{% endblock %}

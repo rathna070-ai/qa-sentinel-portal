@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_findings.html" import table %}
+{% block title %}Review inbox{% endblock %}
+{% block body %}
+<h2 style="margin-top:0">Review inbox</h2>
+<p class="muted">Every agent finding lands here as <b>proposed</b>. Only a QA Lead can approve (which mails the finding to the
+  audience's team list) or reject it. Fixed work disappears on the next run; nothing reaches anyone without a person's yes.</p>
+<div class="tabs">
+  {% for s in statuses + ['all'] %}
+  <a class="{{ 'on' if s==status }}" href="{{ url_for('review', status=s, agent=agent_filter) }}">{{ s }}{% if counts.get(s) %} ({{ counts.get(s) }}){% endif %}</a>
+  {% endfor %}
+  <form method="get" style="margin-left:auto"><input type="hidden" name="status" value="{{ status }}">
+    <select name="agent" onchange="this.form.submit()"><option value="">All agents</option>
+      {% for a in agents %}<option value="{{ a.id }}" {{ 'selected' if a.id==agent_filter }}>{{ a.name }}</option>{% endfor %}
+    </select></form>
+</div>
+{% if status == 'proposed' and findings %}
+<form id="bulk" method="post" action="{{ url_for('bulk') }}" style="margin-bottom:10px; display:flex; gap:8px">
+  <button class="btn ok sm" name="action" value="approve">Approve selected</button>
+  <button class="btn no sm" name="action" value="reject">Reject selected</button>
+  <span class="dim" style="align-self:center">Acting as {{ role }}{% if role != 'QA Lead' %} — switch to QA Lead to approve{% endif %}</span>
+</form>
+{% endif %}
+<div class="panel">{{ table(findings, selectable=(status=='proposed')) }}</div>
+{% endblock %}
